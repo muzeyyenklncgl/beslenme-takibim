@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Günlük Beslenme Takibi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f6f1e7;
+    --bg2:#efe7d6;
+    --paper:#fffdf8;
+    --ink:#23302a;
+    --muted:#7b877f;
+    --line:#e7ded0;
+    --green:#1f6b4f;
+    --green-d:#16513c;
+    --green-l:#e9f3ed;
+    --amber:#c97f24;
+    --amber-l:#fbeed7;
+    --red:#bf4a3a;
+    --shadow:0 6px 22px rgba(34,48,42,.08);
+    --display:"Fraunces",Georgia,serif;
+    --body:"DM Sans","Segoe UI",sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  body{
+    font-family:var(--body); color:var(--ink);
+    background:
+      radial-gradient(1200px 500px at 80% -10%, #fff6e6 0%, transparent 60%),
+      var(--bg);
+    min-height:100vh; padding-bottom:40px;
+  }
+  .app{ max-width:520px; margin:0 auto; padding:0 16px; }
+
+  /* Header */
+  header{ padding:26px 4px 12px; }
+  .brand{ display:flex; align-items:center; gap:10px; }
+  .leaf{ width:34px;height:34px;border-radius:11px;background:var(--green);display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px; box-shadow:var(--shadow);}
+  .brand h1{ font-family:var(--display); font-weight:600; font-size:22px; letter-spacing:.2px; }
+  .brand .gear{ margin-left:auto; width:38px;height:38px;border-radius:11px;border:1px solid var(--line);background:var(--paper);font-size:17px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--muted);}
+  .gear:active{ transform:scale(.94); }
+
+  /* Date strip */
+  .datebar{ display:flex; align-items:center; gap:8px; margin-top:18px; background:var(--paper); border:1px solid var(--line); border-radius:16px; padding:8px 10px; box-shadow:var(--shadow); }
+  .datebar button{ width:34px;height:34px;border:none;background:var(--green-l);color:var(--green-d);border-radius:10px;font-size:16px;cursor:pointer;font-weight:700; }
+  .datebar button:active{ transform:scale(.92); }
+  .datebar .d{ flex:1; text-align:center; }
+  .datebar .d .day{ font-family:var(--display); font-weight:600; font-size:15px; }
+  .datebar .d .sub{ font-size:11.5px; color:var(--muted); }
+  .datebar .today{ font-size:10px; padding:5px 9px; border-radius:9px; }
+
+  /* Section title */
+  .stitle{ font-family:var(--display); font-weight:600; font-size:16px; margin:24px 4px 12px; display:flex; align-items:center; gap:8px;}
+  .stitle small{ font-family:var(--body); font-weight:500; color:var(--muted); font-size:11.5px; }
+
+  /* Cards grid */
+  .grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .card{ background:var(--paper); border:1px solid var(--line); border-radius:18px; padding:14px 15px; box-shadow:var(--shadow); position:relative; overflow:hidden;}
+  .card .top{ display:flex; align-items:center; gap:8px; }
+  .dot{ width:26px;height:26px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:14px; }
+  .card .name{ font-weight:600; font-size:12.5px; }
+  .card .unit{ font-size:10px; color:var(--muted); }
+  .bignum{ font-family:var(--display); font-weight:600; font-size:30px; line-height:1; margin:12px 0 2px; }
+  .bignum span{ font-size:13px; color:var(--muted); font-family:var(--body); font-weight:500;}
+  .remlabel{ font-size:10.5px; color:var(--muted); margin-bottom:9px;}
+  .bar{ height:7px; border-radius:6px; background:var(--bg2); overflow:hidden; }
+  .bar > i{ display:block; height:100%; border-radius:6px; transition:width .35s ease; }
+  .over{ color:var(--red)!important; }
+
+  /* free / water cards full width */
+  .wide{ grid-column:1 / -1; }
+  .freecard{ display:flex; align-items:center; gap:12px; background:linear-gradient(100deg,var(--green) 0%,var(--green-d) 100%); color:#fff; border:none;}
+  .freecard .dot{ background:rgba(255,255,255,.18); }
+  .freecard .txt{ flex:1; }
+  .freecard .txt .name{ font-size:13px; }
+  .freecard .txt .unit{ color:rgba(255,255,255,.75); }
+  .freecard .cnt{ font-family:var(--display); font-size:26px; font-weight:600;}
+
+  .watercard .top{ justify-content:space-between; }
+  .glasses{ display:flex; gap:6px; flex-wrap:wrap; margin-top:12px; }
+  .glass{ width:22px;height:30px;border-radius:4px 4px 7px 7px;border:2px solid var(--green); cursor:pointer; position:relative; overflow:hidden; background:var(--paper);}
+  .glass.full{ background:var(--green); }
+  .glass:active{ transform:scale(.9); }
+
+  /* Add panel */
+  .add{ background:var(--paper); border:1px solid var(--line); border-radius:18px; padding:15px; box-shadow:var(--shadow); }
+  .chips{ display:flex; flex-wrap:wrap; gap:8px; }
+  .chip{ border:1px solid var(--line); background:var(--bg); border-radius:13px; padding:8px 12px; font-size:12px; font-weight:600; cursor:pointer; display:flex; align-items:center; gap:6px; color:var(--ink); transition:.15s;}
+  .chip .e{ font-size:13px; }
+  .chip:active{ transform:scale(.95); }
+  .chip .plus{ color:var(--green); font-weight:800; }
+  .custom{ margin-top:14px; border-top:1px dashed var(--line); padding-top:14px; }
+  .custom .row{ display:flex; gap:8px; }
+  select,input{ font-family:var(--body); font-size:13px; border:1px solid var(--line); border-radius:11px; padding:10px 11px; background:var(--bg); color:var(--ink); width:100%; }
+  input[type=number]{ width:86px; text-align:center;}
+  .custom label{ font-size:11px; color:var(--muted); display:block; margin-bottom:5px;}
+  .addbtn{ margin-top:10px; width:100%; border:none; background:var(--green); color:#fff; padding:12px; border-radius:12px; font-weight:700; font-size:13.5px; cursor:pointer; font-family:var(--body);}
+  .addbtn:active{ transform:scale(.98); }
+
+  /* Log list */
+  .log{ display:flex; flex-direction:column; gap:9px; }
+  .empty{ text-align:center; color:var(--muted); font-size:12.5px; padding:24px 10px; background:var(--paper); border:1px dashed var(--line); border-radius:16px;}
+  .item{ display:flex; align-items:center; gap:11px; background:var(--paper); border:1px solid var(--line); border-radius:14px; padding:11px 13px; box-shadow:var(--shadow);}
+  .item .dot{ flex:0 0 auto; }
+  .item .info{ flex:1; min-width:0;}
+  .item .info b{ font-weight:600; font-size:13px; display:block; }
+  .item .info small{ color:var(--muted); font-size:11px; }
+  .item .amt{ font-family:var(--display); font-weight:600; font-size:14px; }
+  .item .del{ border:none; background:var(--bg); color:var(--muted); width:28px;height:28px;border-radius:8px; font-size:15px; cursor:pointer;}
+  .item .del:active{ transform:scale(.9); color:var(--red);}
+
+  /* Modal */
+  .overlay{ position:fixed; inset:0; background:rgba(20,30,25,.45); display:none; align-items:flex-end; justify-content:center; z-index:50; backdrop-filter:blur(2px);}
+  .overlay.on{ display:flex; }
+  .sheet{ background:var(--paper); width:100%; max-width:520px; border-radius:22px 22px 0 0; padding:20px 18px 30px; box-shadow:0 -10px 40px rgba(0,0,0,.2); animation:up .25s ease;}
+  @keyframes up{ from{ transform:translateY(40px); opacity:.6;} to{ transform:translateY(0); opacity:1;} }
+  .sheet h2{ font-family:var(--display); font-weight:600; font-size:18px; margin-bottom:4px;}
+  .sheet p.hint{ font-size:11.5px; color:var(--muted); margin-bottom:14px;}
+  .setrow{ display:flex; align-items:center; gap:12px; padding:9px 0; border-top:1px solid var(--line);}
+  .setrow:first-of-type{ border-top:none;}
+  .setrow .nm{ flex:1; font-size:13px; font-weight:600;}
+  .setrow .nm small{ display:block; font-weight:400; color:var(--muted); font-size:10.5px;}
+  .setrow input{ width:74px; text-align:center;}
+  .sheet .close{ margin-top:16px; width:100%; border:none; background:var(--green); color:#fff; padding:13px; border-radius:13px; font-weight:700; cursor:pointer; font-size:14px; font-family:var(--body);}
+  .sheet .reset{ margin-top:9px; width:100%; border:1px solid var(--line); background:var(--paper); color:var(--red); padding:11px; border-radius:13px; font-weight:600; cursor:pointer; font-size:12.5px; font-family:var(--body);}
+
+  footer{ text-align:center; color:var(--muted); font-size:10.5px; margin-top:26px; line-height:1.5;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <div class="brand">
+      <div class="leaf">🌿</div>
+      <h1>Beslenme Takibim</h1>
+      <button class="gear" id="gearBtn" title="Ayarlar">⚙︎</button>
+    </div>
+
+    <div class="datebar">
+      <button id="prevDay">‹</button>
+      <div class="d">
+        <div class="day" id="dayLabel">—</div>
+        <div class="sub" id="daySub"></div>
+      </div>
+      <button id="todayBtn" class="today">Bugün</button>
+      <button id="nextDay">›</button>
+    </div>
+  </header>
+
+  <div class="stitle">Kalan haklarım <small id="kalanSub"></small></div>
+  <div class="grid" id="cardGrid"></div>
+
+  <div class="stitle">Ekle <small>dokun, otomatik düşülsün</small></div>
+  <div class="add">
+    <div class="chips" id="quickChips"></div>
+    <div class="custom">
+      <label>Listede yoksa kendin ekle</label>
+      <div class="row">
+        <select id="cGroup"></select>
+        <input type="number" id="cAmt" min="0.5" step="0.5" value="1">
+      </div>
+      <input id="cName" placeholder="Ne yedin? (örn. ızgara köfte)" style="margin-top:8px;">
+      <button class="addbtn" id="cAdd">+ Ekle</button>
+    </div>
+  </div>
+
+  <div class="stitle">Bugün yediklerim <small id="logCount"></small></div>
+  <div class="log" id="logList"></div>
+
+  <footer>
+    Verilerin yalnızca bu cihazdaki tarayıcıya kaydedilir.<br>
+    Genel bir takip aracıdır, tıbbi tavsiye değildir.
+  </footer>
+</div>
+
+<!-- Settings sheet -->
+<div class="overlay" id="overlay">
+  <div class="sheet">
+    <h2>Günlük limitler</h2>
+    <p class="hint">Planına göre değerler hazır geldi; istersen değiştir.</p>
+    <div id="setList"></div>
+    <button class="close" id="saveSet">Kaydet</button>
+    <button class="reset" id="resetDay">Bu günün kaydını temizle</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---- güvenli depolama (localStorage yoksa belleğe düşer) ---- */
+  var store = (function(){
+    var mem = {}, ok = false;
+    try { localStorage.setItem("__t","1"); localStorage.removeItem("__t"); ok = true; } catch(e){}
+    return {
+      get:function(k){ try{ return ok ? localStorage.getItem(k) : (k in mem ? mem[k] : null); }catch(e){ return k in mem ? mem[k] : null; } },
+      set:function(k,v){ try{ if(ok) localStorage.setItem(k,v); else mem[k]=v; }catch(e){ mem[k]=v; } },
+      del:function(k){ try{ if(ok) localStorage.removeItem(k); else delete mem[k]; }catch(e){ delete mem[k]; } }
+    };
+  })();
+
+  /* ---- besin grupları ---- */
+  var GROUPS = [
+    { id:"protein", name:"Protein",       unit:"porsiyon", emoji:"🍗", color:"#1f6b4f", bg:"#e9f3ed", def:2,  type:"limit" },
+    { id:"karb",    name:"Karbonhidrat",  unit:"porsiyon", emoji:"🍞", color:"#c97f24", bg:"#fbeed7", def:4,  type:"limit" },
+    { id:"meyve",   name:"Meyve",         unit:"porsiyon", emoji:"🍎", color:"#bf4a3a", bg:"#f8e3df", def:3,  type:"limit" },
+    { id:"sut",     name:"Süt ürünü",     unit:"porsiyon", emoji:"🥛", color:"#3a6ea5", bg:"#e2ecf6", def:3,  type:"limit" },
+    { id:"yag",     name:"Yağ/kuruyemiş", unit:"porsiyon", emoji:"🥜", color:"#8a6d3b", bg:"#efe6d3", def:4,  type:"limit" },
+    { id:"tuzlu",   name:"Tuzlu atıştırmalık", unit:"kâse", emoji:"🍟", color:"#9c4221", bg:"#f4ddd0", def:1, type:"limit" },
+    { id:"sebze",   name:"Sebze",         unit:"porsiyon", emoji:"🥗", color:"#2f8f63", bg:"#e9f3ed", def:0,  type:"free" },
+    { id:"su",      name:"Su",            unit:"bardak",   emoji:"💧", color:"#2f7da5", bg:"#e2eef6", def:10, type:"water" }
+  ];
+  function group(id){ for(var i=0;i<GROUPS.length;i++) if(GROUPS[i].id===id) return GROUPS[i]; }
+
+  /* ---- hızlı ekleme öğeleri ---- */
+  var QUICK = [
+    { label:"Çorba",        emoji:"🥣", g:"sebze",  a:1 },
+    { label:"Salata",       emoji:"🥗", g:"sebze",  a:1 },
+    { label:"Sebze yemeği", emoji:"🥦", g:"sebze",  a:1 },
+    { label:"Et/tavuk/balık", emoji:"🍗", g:"protein", a:1 },
+    { label:"Yumurta",      emoji:"🥚", g:"protein", a:0.5 },
+    { label:"Baklagil",     emoji:"🫘", g:"protein", a:1 },
+    { label:"Ekmek (dilim)",emoji:"🍞", g:"karb",   a:1 },
+    { label:"Pilav/makarna",emoji:"🍝", g:"karb",   a:1 },
+    { label:"Patates",      emoji:"🥔", g:"karb",   a:1 },
+    { label:"Meyve",        emoji:"🍎", g:"meyve",  a:1 },
+    { label:"Yoğurt/ayran", emoji:"🥛", g:"sut",    a:1 },
+    { label:"Peynir",       emoji:"🧀", g:"sut",    a:1 },
+    { label:"Kuruyemiş",    emoji:"🥜", g:"yag",    a:1 },
+    { label:"Zeytinyağı",   emoji:"🫒", g:"yag",    a:1 },
+    { label:"Cips",         emoji:"🍟", g:"tuzlu",  a:1 }
+  ];
+
+  /* ---- tarih yardımcıları ---- */
+  var current = new Date();
+  function iso(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+  function isSame(d1,d2){ return iso(d1)===iso(d2); }
+  var DAYS=["Pazar","Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi"];
+  var MON=["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
+
+  /* ---- ayarlar ---- */
+  function getSettings(){
+    var raw = store.get("gt:settings"); var s={};
+    if(raw){ try{ s=JSON.parse(raw); }catch(e){ s={}; } }
+    GROUPS.forEach(function(g){ if(typeof s[g.id]!=="number") s[g.id]=g.def; });
+    return s;
+  }
+  function saveSettings(s){ store.set("gt:settings", JSON.stringify(s)); }
+
+  /* ---- günlük log ---- */
+  function logKey(d){ return "gt:log:"+iso(d); }
+  function getLog(d){ var raw=store.get(logKey(d)); if(!raw) return []; try{ return JSON.parse(raw); }catch(e){ return []; } }
+  function saveLog(d,arr){ store.set(logKey(d), JSON.stringify(arr)); }
+
+  /* ---- render ---- */
+  function render(){
+    var s = getSettings();
+    var log = getLog(current);
+
+    // date bar
+    document.getElementById("dayLabel").textContent = current.getDate()+" "+MON[current.getMonth()];
+    var sub = DAYS[current.getDay()];
+    if(isSame(current,new Date())) sub = "Bugün · "+sub;
+    document.getElementById("daySub").textContent = sub;
+
+    // totals per group
+    var used = {};
+    GROUPS.forEach(function(g){ used[g.id]=0; });
+    log.forEach(function(it){ used[it.g]=(used[it.g]||0)+it.a; });
+
+    // cards
+    var grid = document.getElementById("cardGrid");
+    grid.innerHTML = "";
+    GROUPS.forEach(function(g){
+      if(g.type==="free"){
+        var fc = document.createElement("div");
+        fc.className="card wide freecard";
+        fc.innerHTML =
+          '<div class="dot">'+g.emoji+'</div>'+
+          '<div class="txt"><div class="name">'+g.name+' — serbest 🌿</div>'+
+          '<div class="unit">bol ye, sınır yok · bugün '+fmt(used[g.id])+' porsiyon</div></div>'+
+          '<div class="cnt">'+fmt(used[g.id])+'</div>';
+        grid.appendChild(fc);
+        return;
+      }
+      if(g.type==="water"){
+        var max=s[g.id], u=used[g.id];
+        var wc=document.createElement("div");
+        wc.className="card wide watercard";
+        var glasses="";
+        for(var i=0;i<max;i++){ glasses+='<div class="glass'+(i<u?' full':'')+'" data-i="'+i+'"></div>'; }
+        wc.innerHTML =
+          '<div class="top"><div style="display:flex;align-items:center;gap:8px"><div class="dot" style="background:'+g.bg+'">'+g.emoji+'</div>'+
+          '<div><div class="name">'+g.name+'</div><div class="unit">'+fmt(u)+' / '+max+' bardak (~250 ml)</div></div></div></div>'+
+          '<div class="glasses">'+glasses+'</div>';
+        grid.appendChild(wc);
+        // glass clicks set water count
+        wc.querySelectorAll(".glass").forEach(function(el){
+          el.addEventListener("click",function(){
+            var idx=parseInt(this.getAttribute("data-i"),10);
+            var target = (idx+1===u) ? idx : idx+1; // tıkladığın bardak doluysa onu boşalt
+            setWater(target);
+          });
+        });
+        return;
+      }
+      // limit card
+      var max=s[g.id]; var u=used[g.id]; var rem=max-u;
+      var pct=max>0?Math.min(100,(u/max)*100):0;
+      var over = rem<0;
+      var fill = over ? "var(--red)" : g.color;
+      var c=document.createElement("div");
+      c.className="card";
+      c.innerHTML =
+        '<div class="top"><div class="dot" style="background:'+g.bg+'">'+g.emoji+'</div>'+
+        '<div><div class="name">'+g.name+'</div><div class="unit">'+g.unit+'</div></div></div>'+
+        '<div class="bignum'+(over?' over':'')+'">'+fmt(rem)+'<span> / '+max+'</span></div>'+
+        '<div class="remlabel">'+(over?('⚠︎ '+fmt(-rem)+' fazla'):'kaldı')+'</div>'+
+        '<div class="bar"><i style="width:'+pct+'%;background:'+fill+'"></i></div>';
+      grid.appendChild(c);
+    });
+
+    document.getElementById("kalanSub").textContent = isSame(current,new Date())?"":"("+iso(current)+")";
+
+    // log list
+    var list=document.getElementById("logList");
+    list.innerHTML="";
+    if(log.length===0){
+      list.innerHTML='<div class="empty">Henüz bir şey eklemedin.<br>Yukarıdan dokunarak başla 🍽️</div>';
+    } else {
+      for(var k=log.length-1;k>=0;k--){
+        (function(it,index){
+          var g=group(it.g);
+          var row=document.createElement("div");
+          row.className="item";
+          row.innerHTML =
+            '<div class="dot" style="background:'+g.bg+'">'+g.emoji+'</div>'+
+            '<div class="info"><b>'+escapeHtml(it.n)+'</b><small>'+g.name+'</small></div>'+
+            '<div class="amt">'+fmt(it.a)+' <span style="font-size:10px;color:var(--muted)">'+g.unit.slice(0,3)+'</span></div>'+
+            '<button class="del" title="Sil">✕</button>';
+          row.querySelector(".del").addEventListener("click",function(){ removeItem(index); });
+          list.appendChild(row);
+        })(log[k], k);
+      }
+    }
+    document.getElementById("logCount").textContent = log.length? ("· "+log.length+" kayıt") : "";
+  }
+
+  function fmt(n){ return (Math.round(n*10)/10).toString().replace(".",","); }
+  function escapeHtml(t){ return (t||"").replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c];}); }
+
+  /* ---- işlemler ---- */
+  function addItem(gid, amt, name){
+    var log=getLog(current);
+    log.push({ g:gid, a:amt, n:name||group(gid).name });
+    saveLog(current, log);
+    render();
+  }
+  function removeItem(index){
+    var log=getLog(current);
+    log.splice(index,1);
+    saveLog(current,log);
+    render();
+  }
+  function setWater(count){
+    var log=getLog(current);
+    log = log.filter(function(it){ return it.g!=="su"; });
+    if(count>0) log.push({ g:"su", a:count, n:"Su" });
+    saveLog(current,log);
+    render();
+  }
+
+  /* ---- hızlı çipler ---- */
+  function buildQuick(){
+    var box=document.getElementById("quickChips");
+    box.innerHTML="";
+    QUICK.forEach(function(q){
+      var b=document.createElement("button");
+      b.className="chip";
+      b.innerHTML='<span class="e">'+q.emoji+'</span>'+q.label+(q.a!==1?' <span style="color:var(--muted);font-size:10px">×'+fmt(q.a)+'</span>':'')+' <span class="plus">+</span>';
+      b.addEventListener("click",function(){ addItem(q.g,q.a,q.label); pulse(b); });
+      box.appendChild(b);
+    });
+    // custom group select
+    var sel=document.getElementById("cGroup");
+    sel.innerHTML="";
+    GROUPS.filter(function(g){return g.type!=="water";}).forEach(function(g){
+      var o=document.createElement("option"); o.value=g.id; o.textContent=g.emoji+" "+g.name; sel.appendChild(o);
+    });
+  }
+  function pulse(el){ el.style.background="var(--green-l)"; el.style.borderColor="var(--green)"; setTimeout(function(){ el.style.background=""; el.style.borderColor="";},220); }
+
+  /* ---- ayar paneli ---- */
+  function openSet(){
+    var s=getSettings();
+    var wrap=document.getElementById("setList");
+    wrap.innerHTML="";
+    GROUPS.filter(function(g){return g.type==="limit"||g.type==="water";}).forEach(function(g){
+      var row=document.createElement("div");
+      row.className="setrow";
+      row.innerHTML='<div class="dot" style="background:'+g.bg+'">'+g.emoji+'</div>'+
+        '<div class="nm">'+g.name+'<small>'+g.unit+'</small></div>'+
+        '<input type="number" min="0" step="'+(g.id==="su"?1:0.5)+'" value="'+s[g.id]+'" data-g="'+g.id+'">';
+      wrap.appendChild(row);
+    });
+    document.getElementById("overlay").classList.add("on");
+  }
+  function closeSet(saveIt){
+    if(saveIt){
+      var s=getSettings();
+      document.querySelectorAll("#setList input").forEach(function(inp){
+        var v=parseFloat(inp.value); if(!isNaN(v)&&v>=0) s[inp.getAttribute("data-g")]=v;
+      });
+      saveSettings(s);
+    }
+    document.getElementById("overlay").classList.remove("on");
+    render();
+  }
+
+  /* ---- olaylar ---- */
+  document.getElementById("prevDay").addEventListener("click",function(){ current.setDate(current.getDate()-1); render(); });
+  document.getElementById("nextDay").addEventListener("click",function(){ current.setDate(current.getDate()+1); render(); });
+  document.getElementById("todayBtn").addEventListener("click",function(){ current=new Date(); render(); });
+  document.getElementById("gearBtn").addEventListener("click",openSet);
+  document.getElementById("saveSet").addEventListener("click",function(){ closeSet(true); });
+  document.getElementById("overlay").addEventListener("click",function(e){ if(e.target===this) closeSet(false); });
+  document.getElementById("resetDay").addEventListener("click",function(){
+    if(confirm("Bu günün tüm kayıtları silinsin mi?")){ store.del(logKey(current)); closeSet(false); }
+  });
+  document.getElementById("cAdd").addEventListener("click",function(){
+    var gid=document.getElementById("cGroup").value;
+    var amt=parseFloat(document.getElementById("cAmt").value)||1;
+    var name=document.getElementById("cName").value.trim();
+    addItem(gid,amt,name||group(gid).name);
+    document.getElementById("cName").value="";
+    document.getElementById("cAmt").value="1";
+  });
+
+  /* ---- başlat ---- */
+  buildQuick();
+  render();
+})();
+</script>
+</body>
+</html>
