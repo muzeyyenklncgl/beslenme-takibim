@@ -66,6 +66,10 @@
   /* Section title */
   .stitle{ font-family:var(--display); font-weight:600; font-size:16px; margin:24px 4px 12px; display:flex; align-items:center; gap:8px;}
   .stitle small{ font-family:var(--body); font-weight:500; color:var(--muted); font-size:11.5px; }
+  .stitle.toggle{ width:100%; padding:0; background:none; border:none; cursor:pointer; text-align:left; }
+  .stitle .chev{ margin-left:auto; color:var(--muted); font-size:13px; transition:transform .25s ease; }
+  .stitle.open .chev{ transform:rotate(180deg); }
+  .log.collapsed{ display:none; }
 
   /* Cards grid */
   .grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
@@ -89,6 +93,19 @@
   .freecard .txt .name{ font-size:13px; }
   .freecard .txt .unit{ color:rgba(255,255,255,.75); }
   .freecard .cnt{ font-family:var(--display); font-size:26px; font-weight:600;}
+
+  /* sayaç kartları (sebze / kahve-çay / kaçamak) */
+  .tallycard{ display:flex; align-items:center; gap:12px; color:#fff; border:none;
+    background:linear-gradient(100deg,var(--c) 0%,var(--cd) 100%); }
+  .tallycard .dot{ background:rgba(255,255,255,.18); }
+  .tallycard .txt{ flex:1; min-width:0; }
+  .tallycard .txt .name{ font-size:13px; font-weight:600; }
+  .tallycard .txt .unit{ color:rgba(255,255,255,.82); font-size:11px; }
+  .counter{ display:flex; align-items:center; gap:9px; flex:0 0 auto; }
+  .counter button{ width:34px;height:34px;border-radius:50%;border:1.5px solid rgba(255,255,255,.45);
+    background:rgba(255,255,255,.14); color:#fff; font-size:20px; line-height:1; cursor:pointer; font-weight:700; padding:0;}
+  .counter button:active{ transform:scale(.88); background:rgba(255,255,255,.28);}
+  .counter .cnt{ font-family:var(--display); font-size:26px; font-weight:600; min-width:24px; text-align:center;}
 
   .watercard .top{ justify-content:space-between; }
   .glasses{ display:flex; gap:6px; flex-wrap:wrap; margin-top:12px; }
@@ -191,8 +208,8 @@
     </div>
   </div>
 
-  <div class="stitle">Bugün yediklerim <small id="logCount"></small></div>
-  <div class="log" id="logList"></div>
+  <button class="stitle toggle" id="logToggle" type="button">Bugün yediklerim <small id="logCount"></small><span class="chev" id="logChev">▾</span></button>
+  <div class="log collapsed" id="logList"></div>
 
   <footer>
     Verilerin yalnızca bu cihazdaki tarayıcıya kaydedilir.<br>
@@ -234,8 +251,10 @@
     { id:"sut",     name:"Süt ürünü",     unit:"porsiyon", emoji:"🥛", color:"#3a6ea5", bg:"#e2ecf6", def:3,  type:"limit" },
     { id:"yag",     name:"Yağ/kuruyemiş", unit:"porsiyon", emoji:"🥜", color:"#8a6d3b", bg:"#efe6d3", def:4,  type:"limit" },
     { id:"tuzlu",   name:"Tuzlu atıştırmalık", unit:"kâse", emoji:"🍟", color:"#9c4221", bg:"#f4ddd0", def:1, type:"limit" },
-    { id:"sebze",   name:"Sebze",         unit:"porsiyon", emoji:"🥗", color:"#2f8f63", bg:"#e9f3ed", def:0,  type:"free" },
-    { id:"su",      name:"Su",            unit:"bardak",   emoji:"💧", color:"#2f7da5", bg:"#e2eef6", def:10, type:"water" }
+    { id:"sebze",   name:"Sebze / salata", unit:"porsiyon", emoji:"🥗", color:"#2a8f63", cd:"#1f6b4f", bg:"#e9f3ed", def:0, type:"tally", sub:"bol ye, sınır yok · sade çorba da buraya" },
+    { id:"icecek",  name:"Kahve / çay",   unit:"bardak",   emoji:"☕", color:"#8a6244", cd:"#5f3f29", bg:"#efe3d8", def:0, type:"tally", sub:"şekersiz · serbest" },
+    { id:"su",      name:"Su",            unit:"bardak",   emoji:"💧", color:"#2f7da5", bg:"#e2eef6", def:10, type:"water" },
+    { id:"kacamak", name:"Kaçamak",       unit:"kez",      emoji:"🍫", color:"#d08a3c", cd:"#bd6a26", bg:"#f7e2dd", def:0, type:"cheat", sub:"" }
   ];
   function group(id){ for(var i=0;i<GROUPS.length;i++) if(GROUPS[i].id===id) return GROUPS[i]; }
 
@@ -255,11 +274,20 @@
     { label:"Peynir",       emoji:"🧀", g:"sut",    a:1 },
     { label:"Kuruyemiş",    emoji:"🥜", g:"yag",    a:1 },
     { label:"Zeytinyağı",   emoji:"🫒", g:"yag",    a:1 },
-    { label:"Cips",         emoji:"🍟", g:"tuzlu",  a:1 }
+    { label:"Cips",         emoji:"🍟", g:"tuzlu",  a:1 },
+    { label:"Kahve",        emoji:"☕", g:"icecek", a:1 },
+    { label:"Sütlü kahve",  emoji:"☕", parts:[{g:"icecek",a:1},{g:"sut",a:0.5}] },
+    { label:"Çay",          emoji:"🍵", g:"icecek", a:1 },
+    { label:"Bitki çayı",   emoji:"🌿", g:"icecek", a:1 },
+    { label:"Süt",          emoji:"🥛", g:"sut",    a:1 },
+    { label:"Tatlı",        emoji:"🍰", g:"kacamak",a:1 },
+    { label:"Fast food",    emoji:"🍔", g:"kacamak",a:1 },
+    { label:"Kaçamak",      emoji:"🍩", g:"kacamak",a:1 }
   ];
 
   /* ---- tarih yardımcıları ---- */
   var current = new Date();
+  var logOpen = false; // bugün yediklerim listesi açık mı
   function iso(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
   function isSame(d1,d2){ return iso(d1)===iso(d2); }
   var DAYS=["Pazar","Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi"];
@@ -299,15 +327,24 @@
     var grid = document.getElementById("cardGrid");
     grid.innerHTML = "";
     GROUPS.forEach(function(g){
-      if(g.type==="free"){
-        var fc = document.createElement("div");
-        fc.className="card wide freecard";
-        fc.innerHTML =
+      if(g.type==="tally" || g.type==="cheat"){
+        var u=used[g.id];
+        var subtxt = g.type==="cheat"
+          ? ("bu hafta: "+fmt(weekCount(g.id))+" kez")
+          : (g.sub + " · bugün "+fmt(u));
+        var tc=document.createElement("div");
+        tc.className="card wide tallycard";
+        tc.style.setProperty("--c", g.color);
+        tc.style.setProperty("--cd", g.cd || g.color);
+        tc.innerHTML =
           '<div class="dot">'+g.emoji+'</div>'+
-          '<div class="txt"><div class="name">'+g.name+' — serbest 🌿</div>'+
-          '<div class="unit">bol ye, sınır yok · bugün '+fmt(used[g.id])+' porsiyon</div></div>'+
-          '<div class="cnt">'+fmt(used[g.id])+'</div>';
-        grid.appendChild(fc);
+          '<div class="txt"><div class="name">'+g.name+'</div><div class="unit">'+subtxt+'</div></div>'+
+          '<div class="counter"><button class="minus" type="button">−</button>'+
+          '<div class="cnt">'+fmt(u)+'</div>'+
+          '<button class="plus" type="button">+</button></div>';
+        grid.appendChild(tc);
+        tc.querySelector(".plus").addEventListener("click",function(){ incGroup(g.id); });
+        tc.querySelector(".minus").addEventListener("click",function(){ decGroup(g.id); });
         return;
       }
       if(g.type==="water"){
@@ -371,6 +408,9 @@
       }
     }
     document.getElementById("logCount").textContent = log.length? ("· "+log.length+" kayıt") : "";
+    // açılır-kapanır durumu uygula
+    list.classList.toggle("collapsed", !logOpen);
+    document.getElementById("logToggle").classList.toggle("open", logOpen);
   }
 
   function fmt(n){ return (Math.round(n*10)/10).toString().replace(".",","); }
@@ -396,6 +436,27 @@
     saveLog(current,log);
     render();
   }
+  function incGroup(gid){ addItem(gid, 1, group(gid).name); }
+  function addMulti(parts, name){
+    var log=getLog(current);
+    parts.forEach(function(p){ log.push({ g:p.g, a:p.a, n:name }); });
+    saveLog(current, log);
+    render();
+  }
+  function decGroup(gid){
+    var log=getLog(current);
+    for(var i=log.length-1;i>=0;i--){ if(log[i].g===gid){ log.splice(i,1); break; } }
+    saveLog(current,log);
+    render();
+  }
+  function weekCount(gid){
+    var total=0, d=new Date(current);
+    for(var i=0;i<7;i++){
+      getLog(d).forEach(function(it){ if(it.g===gid) total+=it.a; });
+      d.setDate(d.getDate()-1);
+    }
+    return total;
+  }
 
   /* ---- hızlı çipler ---- */
   function buildQuick(){
@@ -404,8 +465,12 @@
     QUICK.forEach(function(q){
       var b=document.createElement("button");
       b.className="chip";
-      b.innerHTML='<span class="e">'+q.emoji+'</span>'+q.label+(q.a!==1?' <span style="color:var(--muted);font-size:10px">×'+fmt(q.a)+'</span>':'')+' <span class="plus">+</span>';
-      b.addEventListener("click",function(){ addItem(q.g,q.a,q.label); pulse(b); });
+      var amtLabel = (!q.parts && q.a!==1) ? ' <span style="color:var(--muted);font-size:10px">×'+fmt(q.a)+'</span>' : '';
+      b.innerHTML='<span class="e">'+q.emoji+'</span>'+q.label+amtLabel+' <span class="plus">+</span>';
+      b.addEventListener("click",function(){
+        if(q.parts){ addMulti(q.parts, q.label); } else { addItem(q.g,q.a,q.label); }
+        pulse(b);
+      });
       box.appendChild(b);
     });
     // custom group select
@@ -449,6 +514,7 @@
   document.getElementById("nextDay").addEventListener("click",function(){ current.setDate(current.getDate()+1); render(); });
   document.getElementById("todayBtn").addEventListener("click",function(){ current=new Date(); render(); });
   document.getElementById("gearBtn").addEventListener("click",openSet);
+  document.getElementById("logToggle").addEventListener("click",function(){ logOpen=!logOpen; render(); });
   document.getElementById("saveSet").addEventListener("click",function(){ closeSet(true); });
   document.getElementById("overlay").addEventListener("click",function(e){ if(e.target===this) closeSet(false); });
   document.getElementById("resetDay").addEventListener("click",function(){
